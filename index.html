@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IA 기반 핸드드로잉 와이어프레임 제작 가이드</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap');
+        
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #f5f5f4; 
+            color: #1e293b;
+        }
+
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+
+        .hand-drawn-box {
+            border: 2px dashed #475569;
+            background-color: #ffffff;
+            border-radius: 8px;
+            box-shadow: 2px 2px 0px rgba(71, 85, 105, 0.2);
+            transition: all 0.3s ease;
+        }
+        
+        .hand-drawn-box:hover {
+            transform: translate(-2px, -2px);
+            box-shadow: 4px 4px 0px rgba(71, 85, 105, 0.3);
+        }
+
+        .nav-btn.active {
+            background-color: #334155;
+            color: white;
+            border-color: #334155;
+        }
+
+        .ia-node {
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .ia-node:hover {
+            background-color: #e2e8f0;
+        }
+        .ia-node.selected {
+            border-left: 4px solid #334155;
+            background-color: #f1f5f9;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-slate-300 selection:text-slate-900">
+
+    <!-- Chosen Palette: Warm Paper & Slate Ink (bg-stone-50, text-slate-800, border-slate-700) -->
+    <!-- Application Structure Plan: 
+        1. Hero Section: Introduces the educational module clearly.
+        2. Intro & Stats: Why hand-draw? Uses Chart.js to visually explain time efficiency.
+        3. Step-by-Step Guide: Interactive tabs to walk students through the methodology.
+        4. Interactive Simulator (The Core): A split-view workspace. Left side is an IA tree. Right side dynamically renders a CSS-based "hand-drawn" wireframe based on the selected IA node. This directly teaches the translation from abstract structure to visual layout.
+        5. Tips & Best Practices: Actionable advice for physical sketching.
+    -->
+    <!-- Visualization & Content Choices: 
+        - Efficiency Chart (Goal: Compare time): Donut chart (Chart.js) showing time spent on ideation vs tool manipulation. Proves the value of hand-drawing.
+        - Interactive Simulator (Goal: Demonstrate the process): HTML/CSS layout manipulation. No SVG used. CSS dashed borders simulate the hand-drawn feel. Interaction bridges the gap between IA (text) and Wireframe (visual).
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <nav class="bg-slate-800 text-white sticky top-0 z-50 shadow-md">
+        <div class="max-w-6xl mx-auto px-4 py-4 flex justify-between items-center">
+            <h1 class="text-xl font-bold tracking-tight">✏️ UX/UI 스케치 클래스</h1>
+            <div class="hidden md:flex space-x-6 text-sm font-medium">
+                <a href="#intro" class="hover:text-slate-300 transition">왜 손그림인가?</a>
+                <a href="#process" class="hover:text-slate-300 transition">제작 프로세스</a>
+                <a href="#simulator" class="hover:text-slate-300 transition bg-white text-slate-800 px-3 py-1 rounded-full">실습 시뮬레이터</a>
+            </div>
+        </div>
+    </nav>
+
+    <header class="max-w-6xl mx-auto px-4 py-16 md:py-24 flex flex-col items-center text-center">
+        <div class="inline-block px-4 py-1.5 mb-6 text-sm font-semibold text-slate-700 bg-slate-200 rounded-full">
+            수강생용 인터랙티브 교재
+        </div>
+        <h2 class="text-4xl md:text-5xl font-extrabold text-slate-900 leading-tight mb-6">
+            IA를 완벽한 <br/><span class="text-transparent bg-clip-text bg-gradient-to-r from-slate-600 to-slate-900">손그림 와이어프레임</span>으로
+        </h2>
+        <p class="text-lg text-slate-600 max-w-2xl mb-10 leading-relaxed">
+            정보 구조도(Information Architecture)의 추상적인 텍스트를 가장 빠르고 직관적으로 시각화하는 방법은 바로 종이와 펜입니다. 복잡한 툴에 얽매이지 않고 아이디어의 본질에 집중하는 방법을 배워봅시다.
+        </p>
+        <a href="#simulator" class="px-8 py-4 bg-slate-800 text-white font-bold rounded-lg shadow-lg hover:bg-slate-700 transition transform hover:-translate-y-1">
+            실습 시뮬레이터 바로가기 ↓
+        </a>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 pb-24 space-y-24">
+
+        <section id="intro" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-8 md:p-12">
+            <div class="mb-8">
+                <h3 class="text-2xl font-bold text-slate-800 mb-3">1. 왜 디지털 툴 전에 손그림을 그려야 할까요?</h3>
+                <p class="text-slate-600">
+                    와이어프레임 단계에서 피그마(Figma) 같은 디지털 툴을 바로 켜면, 나도 모르게 '디자인(색상, 폰트, 정렬)'에 신경을 쓰게 됩니다. 손그림은 오직 <b>'구조와 흐름'</b>에만 집중하게 해줍니다.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
+                <div class="space-y-6">
+                    <div class="flex items-start gap-4 p-4 bg-stone-50 rounded-xl border border-stone-200">
+                        <div class="text-3xl">🚀</div>
+                        <div>
+                            <h4 class="font-bold text-slate-800">압도적인 속도</h4>
+                            <p class="text-sm text-slate-600 mt-1">아이디어를 떠올리고 검증하는 데 걸리는 시간이 디지털 툴 대비 3배 이상 빠릅니다. 틀리면 바로 구겨버리고 다시 그리면 됩니다.</p>
+                        </div>
+                    </div>
+                    <div class="flex items-start gap-4 p-4 bg-stone-50 rounded-xl border border-stone-200">
+                        <div class="text-3xl">🧠</div>
+                        <div>
+                            <h4 class="font-bold text-slate-800">인지적 부하 감소</h4>
+                            <p class="text-sm text-slate-600 mt-1">픽셀을 맞추는 데 뇌의 리소스를 쓰지 않기 때문에, 사용자가 이 화면에서 무엇을 해야 하는지 본질적인 기능 배치에 집중할 수 있습니다.</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="flex flex-col items-center">
+                    <h4 class="text-center font-bold text-slate-700 mb-4">초기 아이디에이션 시간 소모 비율 (개념도)</h4>
+                    <div class="chart-container">
+                        <canvas id="efficiencyChart"></canvas>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-4 text-center">* 디지털 툴 사용 시 불필요한 스타일링에 많은 시간이 소모됨을 보여줍니다.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="process" class="flex flex-col items-center">
+            <h3 class="text-2xl font-bold text-slate-800 mb-8 w-full text-left">2. IA에서 와이어프레임으로 가는 4단계</h3>
+            
+            <div class="w-full grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+                <button onclick="changeStep(1)" id="btn-step-1" class="nav-btn active border-2 border-slate-300 rounded-lg p-4 font-bold text-center transition">Step 1.<br/>IA 분석</button>
+                <button onclick="changeStep(2)" id="btn-step-2" class="nav-btn border-2 border-slate-300 text-slate-600 rounded-lg p-4 font-bold text-center transition hover:bg-slate-100">Step 2.<br/>화면 분할</button>
+                <button onclick="changeStep(3)" id="btn-step-3" class="nav-btn border-2 border-slate-300 text-slate-600 rounded-lg p-4 font-bold text-center transition hover:bg-slate-100">Step 3.<br/>컴포넌트 배치</button>
+                <button onclick="changeStep(4)" id="btn-step-4" class="nav-btn border-2 border-slate-300 text-slate-600 rounded-lg p-4 font-bold text-center transition hover:bg-slate-100">Step 4.<br/>주석 달기</button>
+            </div>
+
+            <div id="step-content" class="w-full bg-white p-8 rounded-2xl shadow-sm border border-slate-200 min-h-[250px] flex flex-col justify-center">
+                <h4 class="text-xl font-bold text-slate-800 mb-4">Step 1: 화면의 목적과 IA 구조 확인하기</h4>
+                <p class="text-slate-600 leading-relaxed mb-4">
+                    그리기를 시작하기 전, 작성된 IA(정보 구조도) 문서를 펼칩니다. 특정 화면(예: 메인 홈)에 어떤 데이터와 기능이 반드시 포함되어야 하는지 리스트업합니다. 누락되는 기능이 없도록 텍스트 기반으로 먼저 뼈대를 잡는 과정입니다.
+                </p>
+                <div class="bg-slate-100 p-4 rounded text-sm text-slate-700 font-mono border-l-4 border-slate-500">
+                    [체크리스트]<br/>
+                    - 이 화면의 핵심 목표는 무엇인가?<br/>
+                    - IA 상에서 이 화면에 속한 하위 메뉴/데이터는 무엇인가?
+                </div>
+            </div>
+        </section>
+
+        <section id="simulator" class="pt-8 border-t border-slate-200">
+            <div class="mb-8">
+                <h3 class="text-3xl font-bold text-slate-800 mb-3">3. 실습 시뮬레이터: IA를 스케치로 변환하기</h3>
+                <p class="text-slate-600">
+                    왼쪽의 <b>IA 트리의 노드</b>를 클릭해보세요. 텍스트로 된 구조가 오른쪽 도화지에 어떻게 <b>손그림 형태의 박스(레이아웃)</b>로 배치되는지 실시간으로 확인할 수 있습니다.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div class="lg:col-span-1 bg-white rounded-2xl border border-slate-200 overflow-hidden flex flex-col h-[600px]">
+                    <div class="bg-slate-800 text-white p-4 font-bold flex justify-between items-center">
+                        <span>📄 정보 구조도 (IA)</span>
+                        <span class="text-xs font-normal opacity-70">클릭하여 확인</span>
+                    </div>
+                    <div class="p-4 overflow-y-auto flex-1">
+                        <ul class="space-y-1 text-slate-700 font-medium text-sm">
+                            <li class="ia-node selected p-2 rounded" onclick="renderWireframe('home', this)">
+                                1.0 홈 (Main)
+                                <ul class="ml-4 mt-2 space-y-1 font-normal text-slate-500 border-l border-slate-300 pl-2">
+                                    <li>1.1 글로벌 네비게이션</li>
+                                    <li>1.2 핵심 프로모션 배너</li>
+                                    <li>1.3 카테고리 퀵메뉴</li>
+                                    <li>1.4 추천 상품 리스트</li>
+                                </ul>
+                            </li>
+                            <li class="ia-node p-2 rounded mt-2" onclick="renderWireframe('category', this)">
+                                2.0 카테고리 / 검색 목록
+                                <ul class="ml-4 mt-2 space-y-1 font-normal text-slate-500 border-l border-slate-300 pl-2">
+                                    <li>2.1 검색 필터 / 정렬</li>
+                                    <li>2.2 리스트 그리드 (썸네일)</li>
+                                    <li>2.3 페이지네이션</li>
+                                </ul>
+                            </li>
+                            <li class="ia-node p-2 rounded mt-2" onclick="renderWireframe('detail', this)">
+                                3.0 상품 상세 페이지
+                                <ul class="ml-4 mt-2 space-y-1 font-normal text-slate-500 border-l border-slate-300 pl-2">
+                                    <li>3.1 상품 이미지 갤러리</li>
+                                    <li>3.2 상품 정보 및 가격</li>
+                                    <li>3.3 구매하기 버튼 (Sticky)</li>
+                                    <li>3.4 상세 설명 탭</li>
+                                </ul>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-2 bg-stone-100 rounded-2xl border border-stone-300 shadow-inner p-6 flex items-center justify-center relative overflow-hidden h-[600px]">
+                    <div class="absolute inset-0 opacity-10" style="background-image: radial-gradient(#475569 1px, transparent 1px); background-size: 20px 20px;"></div>
+                    
+                    <div id="canvas-area" class="w-full max-w-sm h-full bg-white shadow-lg border border-slate-200 relative overflow-y-auto p-4 transition-all duration-500" style="transform: rotate(-1deg);">
+                        <!-- Default: Home Wireframe -->
+                        <div class="w-full h-12 hand-drawn-box mb-4 flex items-center justify-between px-4">
+                            <div class="w-8 h-8 rounded-full border-2 border-slate-500 border-dashed flex items-center justify-center text-xs">로고</div>
+                            <div class="w-16 h-4 border-b-2 border-slate-500 border-dashed"></div>
+                        </div>
+                        <div class="w-full h-40 hand-drawn-box mb-4 flex items-center justify-center bg-slate-50">
+                            <span class="text-slate-400 font-bold transform -rotate-6">프로모션 배너 (이미지)</span>
+                        </div>
+                        <div class="grid grid-cols-4 gap-2 mb-4">
+                            <div class="h-16 hand-drawn-box rounded-full flex items-center justify-center text-xs">아이콘</div>
+                            <div class="h-16 hand-drawn-box rounded-full flex items-center justify-center text-xs">아이콘</div>
+                            <div class="h-16 hand-drawn-box rounded-full flex items-center justify-center text-xs">아이콘</div>
+                            <div class="h-16 hand-drawn-box rounded-full flex items-center justify-center text-xs">아이콘</div>
+                        </div>
+                        <div class="w-full h-6 border-b border-slate-400 border-dashed mb-4 flex items-end"><span class="text-xs font-bold pl-2 pb-1">추천 상품</span></div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="h-32 hand-drawn-box flex flex-col p-2">
+                                <div class="w-full h-20 border border-slate-300 border-dashed mb-2"></div>
+                                <div class="w-3/4 h-2 bg-slate-200 mb-1"></div>
+                                <div class="w-1/2 h-2 bg-slate-200"></div>
+                            </div>
+                            <div class="h-32 hand-drawn-box flex flex-col p-2">
+                                <div class="w-full h-20 border border-slate-300 border-dashed mb-2"></div>
+                                <div class="w-3/4 h-2 bg-slate-200 mb-1"></div>
+                                <div class="w-1/2 h-2 bg-slate-200"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="explanation-box" class="mt-4 p-4 bg-blue-50 border border-blue-100 rounded-lg text-sm text-blue-800">
+                <b>선택된 화면: 1.0 홈 (Main)</b><br/>
+                IA의 최상단 메뉴들을 GNB(헤더)에 배치하고, 핵심 지표인 프로모션과 카테고리 진입을 최상단 영역(Above the fold)에 큼직한 박스로 스케치합니다. 세부적인 이미지는 그리지 않고 X박스나 글씨로 영역만 표시합니다.
+            </div>
+        </section>
+
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="col-span-full mb-2">
+                <h3 class="text-2xl font-bold text-slate-800">💡 성공적인 스케치를 위한 팁</h3>
+            </div>
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+                <div class="text-2xl mb-2">🖊️</div>
+                <h4 class="font-bold text-slate-800 mb-2">두꺼운 펜을 사용하세요</h4>
+                <p class="text-sm text-slate-600">얇은 펜은 자꾸 디테일을 파고들게 만듭니다. 네임펜이나 마커처럼 두꺼운 펜을 사용하여 큼직한 레이아웃 박스 위주로 그리세요.</p>
+            </div>
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+                <div class="text-2xl mb-2">📝</div>
+                <h4 class="font-bold text-slate-800 mb-2">텍스트는 실제처럼</h4>
+                <p class="text-sm text-slate-600">지그재그 선으로 텍스트를 때우지 마세요. 버튼 이름이나 핵심 카피는 실제 들어갈 단어(예: '장바구니 담기')로 적어야 크기를 가늠할 수 있습니다.</p>
+            </div>
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+                <div class="text-2xl mb-2">💬</div>
+                <h4 class="font-bold text-slate-800 mb-2">주석(Annotation) 달기</h4>
+                <p class="text-sm text-slate-600">여백에 화살표를 빼서 "클릭 시 모달 팝업 등장", "좌우 스와이프 가능" 처럼 인터랙션에 대한 설명을 반드시 글씨로 적어두세요.</p>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-slate-900 text-slate-400 py-8 text-center text-sm mt-12">
+        <p>UX/UI 설계 수강생 교육용 인터랙티브 자료입니다.</p>
+    </footer>
+
+    <script>
+        // --- 1. Chart.js Initialization ---
+        document.addEventListener('DOMContentLoaded', function() {
+            const ctx = document.getElementById('efficiencyChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['구조적 사고 (진짜 고민)', '픽셀/색상 조정 (단순 작업)'],
+                    datasets: [
+                        {
+                            label: '디지털 툴 사용 시',
+                            data: [30, 70],
+                            backgroundColor: ['#e2e8f0', '#94a3b8'],
+                            borderWidth: 2,
+                            borderColor: '#ffffff'
+                        },
+                        {
+                            label: '손그림 사용 시',
+                            data: [90, 10],
+                            backgroundColor: ['#334155', '#cbd5e1'],
+                            borderWidth: 2,
+                            borderColor: '#ffffff'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                font: { family: "'Noto Sans KR', sans-serif" }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.dataset.label + ': ' + context.label + ' ' + context.parsed + '%';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        });
+
+        // --- 2. Process Step Navigation Logic ---
+        const steps = {
+            1: {
+                title: "Step 1: 화면의 목적과 IA 구조 확인하기",
+                content: "그리기를 시작하기 전, 작성된 IA(정보 구조도) 문서를 펼칩니다. 특정 화면(예: 메인 홈)에 어떤 데이터와 기능이 반드시 포함되어야 하는지 리스트업합니다. 누락되는 기능이 없도록 텍스트 기반으로 먼저 뼈대를 잡는 과정입니다.",
+                checklist: "- 이 화면의 핵심 목표는 무엇인가?<br/>- IA 상에서 이 화면에 속한 하위 메뉴/데이터는 무엇인가?"
+            },
+            2: {
+                title: "Step 2: 덩어리(레이아웃) 분할하기",
+                content: "화면을 큰 구역으로 나눕니다. 헤더, 네비게이션, 메인 콘텐츠 영역, 푸터 등으로 박스만 크게 그립니다. 디테일한 버튼이나 텍스트는 아직 그리지 않습니다. 여백(White space)을 어떻게 가져갈지 결정하는 단계입니다.",
+                checklist: "- 정보의 우선순위에 따라 공간 비율이 적절한가?<br/>- 사용자의 시선 흐름(F패턴, Z패턴)이 고려되었는가?"
+            },
+            3: {
+                title: "Step 3: UI 컴포넌트 스케치",
+                content: "나누어진 덩어리 안에 실제 UI 요소(버튼, 이미지 플레이스홀더, 입력창 등)를 그립니다. 자를 대고 그릴 필요 없이 손이 가는 대로 빠르게 그립니다. 모양이 예쁜 것보다 '이곳에 어떤 기능이 있다'를 명시하는 것이 중요합니다.",
+                checklist: "- 버튼명, 입력창 라벨 등 필수 텍스트는 실제처럼 적었는가?<br/>- 이미지 영역은 X 표시로 명확히 구분했는가?"
+            },
+            4: {
+                title: "Step 4: 인터랙션 주석 달기",
+                content: "정적인 그림만으로는 클릭했을 때 어떻게 변하는지, 데이터가 어떻게 로드되는지 알 수 없습니다. 요소 옆에 화살표를 빼서 작동 방식을 글로 적습니다. 이는 추후 개발자/기획자와 소통할 때 핵심 문서가 됩니다.",
+                checklist: "- 숨겨진 메뉴(아코디언, 드롭다운)의 동작을 설명했는가?<br/>- 에러 상태나 데이터가 없을 때(Empty state)에 대한 메모가 있는가?"
+            }
+        };
+
+        function changeStep(stepNumber) {
+            // Update buttons
+            for(let i=1; i<=4; i++) {
+                const btn = document.getElementById(`btn-step-${i}`);
+                if(i === stepNumber) {
+                    btn.classList.add('active', 'bg-slate-800', 'text-white');
+                    btn.classList.remove('text-slate-600', 'hover:bg-slate-100');
+                } else {
+                    btn.classList.remove('active', 'bg-slate-800', 'text-white');
+                    btn.classList.add('text-slate-600', 'hover:bg-slate-100');
+                }
+            }
+
+            // Update content
+            const contentDiv = document.getElementById('step-content');
+            const data = steps[stepNumber];
+            
+            // simple fade effect
+            contentDiv.style.opacity = '0';
+            setTimeout(() => {
+                contentDiv.innerHTML = `
+                    <h4 class="text-xl font-bold text-slate-800 mb-4">${data.title}</h4>
+                    <p class="text-slate-600 leading-relaxed mb-4">${data.content}</p>
+                    <div class="bg-slate-100 p-4 rounded text-sm text-slate-700 font-mono border-l-4 border-slate-500">
+                        [체크리스트]<br/>${data.checklist}
+                    </div>
+                `;
+                contentDiv.style.opacity = '1';
+                contentDiv.style.transition = 'opacity 0.3s ease';
+            }, 150);
+        }
+
+        // --- 3. Interactive Wireframe Simulator Logic ---
+        const wireframeData = {
+            home: {
+                html: `
+                    <div class="w-full h-12 hand-drawn-box mb-4 flex items-center justify-between px-4">
+                        <div class="w-8 h-8 rounded-full border-2 border-slate-500 border-dashed flex items-center justify-center text-xs">로고</div>
+                        <div class="w-16 h-4 border-b-2 border-slate-500 border-dashed"></div>
+                    </div>
+                    <div class="w-full h-40 hand-drawn-box mb-4 flex items-center justify-center bg-slate-50 relative">
+                        <span class="text-slate-400 font-bold transform -rotate-6">프로모션 배너 (이미지)</span>
+                        <div class="absolute bottom-2 flex space-x-1">
+                            <div class="w-2 h-2 rounded-full bg-slate-400"></div><div class="w-2 h-2 rounded-full border border-slate-400"></div><div class="w-2 h-2 rounded-full border border-slate-400"></div>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-4 gap-2 mb-4">
+                        <div class="h-16 hand-drawn-box rounded-full flex items-center justify-center text-xs">아이콘</div>
+                        <div class="h-16 hand-drawn-box rounded-full flex items-center justify-center text-xs">아이콘</div>
+                        <div class="h-16 hand-drawn-box rounded-full flex items-center justify-center text-xs">아이콘</div>
+                        <div class="h-16 hand-drawn-box rounded-full flex items-center justify-center text-xs">아이콘</div>
+                    </div>
+                    <div class="w-full h-6 border-b border-slate-400 border-dashed mb-4 flex items-end"><span class="text-xs font-bold pl-2 pb-1">추천 상품</span></div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="h-32 hand-drawn-box flex flex-col p-2">
+                            <div class="w-full h-20 border border-slate-300 border-dashed mb-2 flex items-center justify-center"><span class="text-slate-300 text-2xl">×</span></div>
+                            <div class="w-3/4 h-2 bg-slate-200 mb-1"></div>
+                            <div class="w-1/2 h-2 bg-slate-200"></div>
+                        </div>
+                        <div class="h-32 hand-drawn-box flex flex-col p-2">
+                            <div class="w-full h-20 border border-slate-300 border-dashed mb-2 flex items-center justify-center"><span class="text-slate-300 text-2xl">×</span></div>
+                            <div class="w-3/4 h-2 bg-slate-200 mb-1"></div>
+                            <div class="w-1/2 h-2 bg-slate-200"></div>
+                        </div>
+                    </div>
+                `,
+                desc: "<b>선택된 화면: 1.0 홈 (Main)</b><br/>IA의 최상단 메뉴들을 GNB(헤더)에 배치하고, 핵심 지표인 프로모션과 카테고리 진입을 최상단 영역(Above the fold)에 큼직한 박스로 스케치합니다. 세부적인 이미지는 그리지 않고 X박스나 글씨로 영역만 표시합니다."
+            },
+            category: {
+                html: `
+                    <div class="w-full h-12 hand-drawn-box mb-2 flex items-center px-4 space-x-2">
+                        <span class="text-lg">←</span><span class="font-bold text-sm">카테고리명</span>
+                    </div>
+                    <div class="w-full h-10 hand-drawn-box mb-4 flex items-center justify-between px-2 text-xs">
+                        <span>전체 120건</span>
+                        <div class="border border-slate-400 px-2 py-1 rounded">인기순 ↓</div>
+                    </div>
+                    <div class="flex flex-col space-y-3">
+                        <div class="h-24 hand-drawn-box flex p-2 space-x-3">
+                            <div class="w-20 h-full border border-slate-300 border-dashed flex items-center justify-center"><span class="text-slate-300 text-xl">×</span></div>
+                            <div class="flex-1 py-1">
+                                <div class="w-full h-3 bg-slate-200 mb-2"></div>
+                                <div class="w-1/2 h-3 bg-slate-300 mb-4"></div>
+                                <div class="w-1/4 h-2 bg-red-200"></div>
+                            </div>
+                        </div>
+                        <div class="h-24 hand-drawn-box flex p-2 space-x-3">
+                            <div class="w-20 h-full border border-slate-300 border-dashed flex items-center justify-center"><span class="text-slate-300 text-xl">×</span></div>
+                            <div class="flex-1 py-1">
+                                <div class="w-full h-3 bg-slate-200 mb-2"></div>
+                                <div class="w-1/2 h-3 bg-slate-300 mb-4"></div>
+                                <div class="w-1/4 h-2 bg-red-200"></div>
+                            </div>
+                        </div>
+                         <div class="h-24 hand-drawn-box flex p-2 space-x-3">
+                            <div class="w-20 h-full border border-slate-300 border-dashed flex items-center justify-center"><span class="text-slate-300 text-xl">×</span></div>
+                            <div class="flex-1 py-1">
+                                <div class="w-full h-3 bg-slate-200 mb-2"></div>
+                                <div class="w-1/2 h-3 bg-slate-300 mb-4"></div>
+                                <div class="w-1/4 h-2 bg-red-200"></div>
+                            </div>
+                        </div>
+                    </div>
+                `,
+                desc: "<b>선택된 화면: 2.0 카테고리 / 검색 목록</b><br/>목록 뷰에서는 데이터의 반복 패턴을 그립니다. 최상단에 필터/정렬 옵션 박스를 배치하고, 아래로는 썸네일과 텍스트 영역의 비율을 정해 반복 스케치합니다. 한 두 개만 상세히 그리고 나머지는 선으로 생략해도 좋습니다."
+            },
+            detail: {
+                html: `
+                    <div class="w-full h-12 hand-drawn-box mb-2 flex items-center justify-between px-4">
+                        <span class="text-lg">←</span>
+                        <div class="flex space-x-2"><span class="text-lg">♡</span><span class="text-lg">⍐</span></div>
+                    </div>
+                    <div class="w-full h-64 hand-drawn-box mb-4 flex items-center justify-center bg-slate-50 relative">
+                         <span class="text-slate-400 text-4xl">×</span>
+                         <div class="absolute bottom-2 right-2 bg-slate-200 px-2 py-1 text-xs rounded">1/5</div>
+                    </div>
+                    <div class="px-2 mb-6">
+                        <div class="w-1/4 h-3 bg-slate-300 mb-2"></div>
+                        <div class="w-full h-4 bg-slate-200 mb-1"></div>
+                        <div class="w-3/4 h-4 bg-slate-200 mb-4"></div>
+                        <div class="text-xl font-bold text-slate-700">35,000원</div>
+                    </div>
+                    <div class="w-full flex border-b-2 border-slate-200 mb-4">
+                        <div class="w-1/2 text-center pb-2 border-b-4 border-slate-700 font-bold text-sm">상세정보</div>
+                        <div class="w-1/2 text-center pb-2 text-slate-400 text-sm">리뷰(12)</div>
+                    </div>
+                    <div class="h-32 bg-slate-50 border border-slate-200 border-dashed flex items-center justify-center text-xs text-slate-400 mb-16">
+                        상세 이미지 길게 표시 영역
+                    </div>
+                    
+                    <div class="absolute bottom-4 left-4 right-4 h-12 hand-drawn-box bg-slate-800 text-white flex items-center justify-center font-bold">
+                        구매하기
+                    </div>
+                `,
+                desc: "<b>선택된 화면: 3.0 상품 상세 페이지</b><br/>상세 페이지는 정보량이 많습니다. 가장 중요한 이미지 영역을 크게 할당하고, 하단에 화면을 따라다니는 'Sticky 버튼(구매하기)'의 위치를 명확하게 그려넣습니다. 탭 구조를 통해 정보가 어떻게 전환되는지 표현합니다."
+            }
+        };
+
+        function renderWireframe(key, element) {
+            // Update selected state in menu
+            document.querySelectorAll('.ia-node').forEach(node => {
+                node.classList.remove('selected');
+            });
+            element.classList.add('selected');
+
+            // Render Canvas
+            const canvasArea = document.getElementById('canvas-area');
+            const data = wireframeData[key];
+            
+            // Animation reset
+            canvasArea.style.opacity = '0';
+            canvasArea.style.transform = 'rotate(0deg) scale(0.95)';
+            
+            setTimeout(() => {
+                canvasArea.innerHTML = data.html;
+                document.getElementById('explanation-box').innerHTML = data.desc;
+                
+                // Add back slight random tilt for hand-drawn feel
+                const randomTilt = (Math.random() * 2 - 1).toFixed(1); 
+                canvasArea.style.transform = `rotate(${randomTilt}deg) scale(1)`;
+                canvasArea.style.opacity = '1';
+            }, 200);
+        }
+    </script>
+</body>
+</html>
